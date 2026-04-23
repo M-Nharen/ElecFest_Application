@@ -40,10 +40,21 @@ Substituting $s = j\omega$, we find the magnitude:
 $$|H(j\omega)| = \frac{\omega R_2C_2}{\sqrt{(1 - \omega^2 R_1C_1R_2C_2)^2 + [\omega(R_1C_1 + R_2C_2 + R_1C_2)]^2}}$$
 
 #### A. Maximum Gain ($|H|_{max}$)
-The peak occurs at the resonant frequency $\omega_0 = 1/\sqrt{R_1C_1R_2C_2}$. At this point:
+The peak occurs at the resonant frequency $\omega_0 = 1/\sqrt{R_1C_1R_2C_2}$. At this point, the real terms in the denominator cancel out, leaving:
+
 $$|H|_{max} = \frac{R_2C_2}{R_1C_1 + R_2C_2 + R_1C_2}$$
-Using our values:
-$$|H|_{max} = \frac{160 \times 10^{-6}}{16 \times 10^{-6} + 160 \times 10^{-6} + 160 \times 10^{-6}} \approx 0.47\,(-6.5\,\text{dB})$$
+
+**Plugging in our circuit values:**
+* $R_1C_1 = 1600 \times 10 \times 10^{-9} = 1.6 \times 10^{-5}$
+* $R_2C_2 = 1600 \times 100 \times 10^{-9} = 1.6 \times 10^{-4}$
+* $R_1C_2 = 1600 \times 100 \times 10^{-9} = 1.6 \times 10^{-4}$
+
+$$|H|_{max} = \frac{1.6 \times 10^{-4}}{(1.6 \times 10^{-5}) + (1.6 \times 10^{-4}) + (1.6 \times 10^{-4})}$$
+
+$$|H|_{max} = \frac{1.6 \times 10^{-4}}{3.36 \times 10^{-4}} \approx 0.476$$
+
+**In Decibels:**
+$$Gain_{dB} = 20 \cdot \log_{10}(0.476) \approx -6.45\text{ dB}$$
 
 #### B. Cutoff Frequencies ($f_L$ and $f_H$)
 The cutoffs are found by solving $|H(j\omega)| = \frac{|H|_{max}}{\sqrt{2}}$. This yields the quadratic equation in $\omega^2$:
