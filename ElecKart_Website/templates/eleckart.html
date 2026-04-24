@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElecKart — Competition Control Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Space+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg: #080c14; --surface: #0d1420; --border: #1e2d4a; 
+            --accent: #00d4ff; --accent3: #39ff14; --gold: #ffd700; 
+            --danger: #ff3d5a; --text: #e8f4ff; 
+        }
+
+        * { box-sizing: border-box; }
+        body { 
+            background: var(--bg); color: var(--text); 
+            font-family: 'Space Mono', monospace; margin: 0; 
+            overflow-x: hidden;
+        }
+
+        /* --- SCREEN MANAGEMENT --- */
+        .screen { display: none; min-height: 100vh; flex-direction: column; }
+        .screen.active { display: flex; }
+
+        /* --- LOGIN STYLES --- */
+        .login-box { 
+            background: var(--surface); border: 1px solid var(--border); 
+            padding: 2.5rem; border-radius: 16px; width: 90%; max-width: 400px; 
+            margin: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .tab-bar { 
+            display: flex; margin-bottom: 25px; background: #000; 
+            padding: 5px; border-radius: 8px; border: 1px solid var(--border);
+        }
+        .tab-btn { 
+            flex: 1; background: transparent; color: #555; border: none; 
+            padding: 10px; cursor: pointer; font-family: 'Orbitron'; font-size: 10px;
+            transition: 0.3s; border-radius: 4px;
+        }
+        .tab-btn.active { color: var(--accent); background: rgba(0, 212, 255, 0.1); }
+        
+        input { 
+            width: 100%; padding: 12px; margin-bottom: 12px; background: #000; 
+            border: 1px solid var(--border); color: white; border-radius: 6px;
+            font-family: 'Space Mono'; outline: none;
+        }
+        input:focus { border-color: var(--accent); box-shadow: 0 0 10px rgba(0,212,255,0.2); }
+
+        /* --- HEADER & NAVIGATION --- */
+        header { 
+            background: var(--surface); padding: 1rem 2rem; display: flex; 
+            justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border); font-family: 'Orbitron'; 
+            position: sticky; top: 0; z-index: 100;
+        }
+
+        .container { padding: 20px; flex: 1; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+        /* --- UI COMPONENTS --- */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 15px; }
+        .card { 
+            background: var(--surface); border: 1px solid var(--border); 
+            padding: 20px; border-radius: 12px; position: relative;
+        }
+        .btn { 
+            background: var(--accent3); color: black; border: none; padding: 12px; 
+            cursor: pointer; font-weight: 900; font-family: 'Orbitron'; 
+            border-radius: 6px; transition: 0.2s;
+        }
+        .btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { background: #333; color: #777; cursor: not-allowed; transform: none; }
+
+        /* --- CART SYSTEM --- */
+        #cart-bar { 
+            position: fixed; bottom: 0; left: 0; right: 0; 
+            background: var(--surface); border-top: 2px solid var(--accent); 
+            padding: 20px 40px; z-index: 1000; box-shadow: 0 -10px 30px rgba(0,0,0,0.8);
+        }
+        .cart-list { max-height: 100px; overflow-y: auto; margin-bottom: 15px; font-size: 0.9rem; }
+        .cart-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+
+        /* --- HISTORY TAGS --- */
+        .tag { font-size: 0.7rem; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+        .pending { background: #443000; color: var(--gold); }
+        .fulfilled { background: #004411; color: var(--accent3); }
+
+        .section-title { 
+            font-family: 'Orbitron'; color: var(--accent); 
+            margin-top: 40px; margin-bottom: 15px; border-left: 4px solid var(--accent);
+            padding-left: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginScreen" class="screen active">
+    <div class="login-box">
+        <h2 style="text-align:center; color:var(--accent); font-family:Orbitron; margin-bottom:25px;">ELECKART</h2>
+        <div class="tab-bar">
+            <button onclick="setTab('team')" id="l-team" class="tab-btn active">TEAM</button>
+            <button onclick="setTab('admin')" id="l-admin" class="tab-btn">ADMIN</button>
+            <button onclick="setTab('vol')" id="l-vol" class="tab-btn">VOL</button>
+        </div>
+
+        <div id="f-team">
+            <input id="t-id" placeholder="TEAM ID" autocomplete="off">
+            <input type="password" id="t-pass" placeholder="PASSWORD">
+        </div>
+        <div id="f-admin" style="display:none">
+            <input type="password" id="a-pass" placeholder="ADMIN ACCESS KEY">
+        </div>
+        <div id="f-vol" style="display:none">
+            <input type="password" id="v-pass" placeholder="VOLUNTEER KEY">
+        </div>
+        
+        <button onclick="doLogin()" class="btn" style="width:100%; background:var(--accent); margin-top:10px;">INITIALIZE SESSION</button>
+    </div>
+</div>
+
+<div id="appScreen" class="screen">
+    <header>
+        <div style="color:var(--accent)">⚡ <span id="r-title">DASHBOARD</span></div>
+        <div id="r-stats" style="color:var(--gold)">-- EC</div>
+        <button onclick="location.reload()" style="background:none; border:1px solid #333; color:#555; cursor:pointer; font-size:10px;">LOGOUT</button>
+    </header>
+    
+    <div id="v-team" class="container" style="display:none">
+        <div class="grid" id="p-grid"></div>
+        
+        <div class="section-title">MY ORDER HISTORY</div>
+        <div id="th-list"></div>
+
+        <div id="cart-bar">
+            <div id="c-items" class="cart-list"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="font-family:Orbitron;">TOTAL: <span id="c-total" style="color:var(--gold)">0</span> EC</div>
+                <button onclick="checkout()" class="btn" style="width:200px;">PLACE ORDER</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="v-admin" class="container" style="display:none">
+        <div id="admin-content"></div>
+    </div>
+
+    <div id="v-vol" class="container" style="display:none">
+        <div id="vol-content"></div>
+    </div>
+</div>
+
+<script>
+let parts=[], teams=[], orders=[], cart={}, curRole='team', curUser=null;
+
+// 1. Tab Management
+function setTab(r) {
+    curRole = r;
+    ['team','admin','vol'].forEach(x => {
+        document.getElementById('f-'+x).style.display = (x==r)?'block':'none';
+        const btn = document.getElementById('l-'+x);
+        btn.classList.toggle('active', x==r);
+        // Clear all inputs when switching
+        document.querySelectorAll(`#f-${x} input`).forEach(i => i.value = '');
+    });
+}
+
+// 2. Authentication
+async function doLogin() {
+    let p = { role: curRole };
+    if(curRole == 'team') {
+        const idVal = document.getElementById('t-id').value;
+        const passVal = document.getElementById('t-pass').value;
+        if(!idVal || !passVal) return alert("Fill all fields");
+        p.id = idVal.toUpperCase().trim();
+        p.pass = passVal.trim();
+    } else {
+        const passVal = (curRole=='admin'?document.getElementById('a-pass'):document.getElementById('v-pass')).value;
+        if(!passVal) return alert("Enter Key");
+        p.pass = passVal.trim();
+    }
+
+    try {
+        const res = await fetch('/api/login', { 
+            method:'POST', 
+            headers:{'Content-Type':'application/json'}, 
+            body:JSON.stringify(p)
+        });
+
+        if(res.ok) {
+            const d = await res.json();
+            if(curRole=='team') curUser = d.user;
+            document.getElementById('loginScreen').classList.remove('active');
+            document.getElementById('appScreen').classList.add('active');
+            document.getElementById('r-title').innerText = curRole.toUpperCase();
+            document.getElementById('v-'+curRole).style.display = 'block';
+            sync();
+        } else {
+            alert("ACCESS DENIED: Check your credentials.");
+        }
+    } catch(e) { alert("Server is offline! Check your terminal."); }
+}
+
+// 3. Data Synchronization
+async function sync() {
+    try {
+        const res = await fetch('/api/sync');
+        const d = await res.json();
+        parts=d.parts; teams=d.teams; orders=d.orders;
+        
+        if(curRole=='team' && curUser) {
+            curUser = teams.find(t => t.id == curUser.id);
+            document.getElementById('r-stats').innerText = curUser.coins + " EC";
+            renderParts();
+            renderTeamHistory();
+        } else if(curRole=='admin') renderAdmin();
+        else if(curRole=='vol') renderVol();
+    } catch(e) { console.error("Sync Failure", e); }
+}
+
+// 4. Team UI
+function renderParts() {
+    document.getElementById('p-grid').innerHTML = parts.map(p => `
+        <div class="card">
+            <div style="font-family:Orbitron; font-size:0.9rem; margin-bottom:8px;">${p.name}</div>
+            <div style="color:var(--gold); font-size:1.2rem; margin-bottom:10px;">${p.cost} EC</div>
+            <div style="font-size:0.7rem; color:#555; margin-bottom:10px;">REMAINING: ${p.stock}</div>
+            <button onclick="addToCart('${p.id}')" class="btn" style="width:100%; font-size:0.7rem;" ${p.stock<=0?'disabled':''}>
+                ${p.stock > 0 ? 'ADD TO CART' : 'OUT OF STOCK'}
+            </button>
+        </div>`).join('');
+}
+
+function addToCart(id) { 
+    const p = parts.find(x => x.id == id);
+    if((cart[id] || 0) < p.stock) {
+        cart[id] = (cart[id] || 0) + 1;
+        renderCart(); 
+    } else { alert("Not enough stock!"); }
+}
+
+function renderCart() {
+    let t=0, h='';
+    Object.entries(cart).forEach(([id, q]) => {
+        const p = parts.find(x=>x.id==id);
+        h += `<div class="cart-row">
+                <span>${p.name} x${q}</span>
+                <span>${p.cost*q} EC <button onclick="removeFromCart('${id}')" style="background:none; border:none; color:var(--danger); cursor:pointer;">[X]</button></span>
+              </div>`;
+        t += p.cost*q;
+    });
+    document.getElementById('c-items').innerHTML = h || '<span style="color:#333">No items in cart...</span>';
+    document.getElementById('c-total').innerText = t;
+}
+
+function removeFromCart(id) {
+    cart[id]--;
+    if(cart[id] <= 0) delete cart[id];
+    renderCart();
+}
+
+async function checkout() {
+    const items = Object.entries(cart).map(([id, qty]) => ({id, qty}));
+    if(!items.length) return alert("Your cart is empty!");
+    const total = parseInt(document.getElementById('c-total').innerText);
+    
+    const res = await fetch('/api/order', { 
+        method:'POST', 
+        headers:{'Content-Type':'application/json'}, 
+        body:JSON.stringify({teamId:curUser.id, items, totalCost:total})
+    });
+
+    if(res.ok) {
+        alert("✅ ORDER PLACED SUCCESSFULLY!");
+        cart={}; renderCart(); sync();
+    } else {
+        const err = await res.json();
+        alert("❌ FAILED: " + err.error);
+    }
+}
+
+function renderTeamHistory() {
+    const my = orders.filter(o => o.team == curUser.id).reverse();
+    document.getElementById('th-list').innerHTML = my.map(o => `
+        <div class="card" style="border-left:4px solid ${o.status=='pending'?'var(--gold)':'var(--accent3)'}; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <b style="font-family:Orbitron;">${o.id}</b>
+                <span class="tag ${o.status}">${o.status.toUpperCase()}</span>
+            </div>
+            <div style="font-size:0.8rem; margin:8px 0;">${o.items.map(i=>i.qty+'x '+i.id).join(', ')}</div>
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:#555;">
+                <span>${o.time}</span>
+                <span>Total: ${o.total} EC</span>
+            </div>
+        </div>`).join('') || "No order history found.";
+}
+
+// 5. Staff UI (Admin & Vol)
+function renderAdmin() {
+    let h = `<div class="section-title">LEADERBOARD</div><div class="grid">`;
+    teams.forEach(t => h += `<div class="card"><b>${t.id}</b><br><span style="color:var(--gold)">${t.coins} EC</span></div>`);
+    
+    h += `</div><div class="section-title">INVENTORY MANAGER</div><div class="grid">`;
+    parts.forEach(p => h += `
+        <div class="card">
+            <b>${p.name}</b>
+            <div style="display:flex; gap:5px; margin:10px 0;">
+                <input id="s-${p.id}" value="${p.stock}" type="number" style="margin:0; font-size:10px;" title="Stock">
+                <input id="c-${p.id}" value="${p.cost}" type="number" style="margin:0; font-size:10px;" title="Price">
+            </div>
+            <button onclick="saveInv('${p.id}')" class="btn" style="width:100%; font-size:10px; background:var(--accent);">UPDATE</button>
+        </div>`);
+
+    h += `</div><div class="section-title">MASTER ORDER LOG</div>`;
+    orders.slice().reverse().forEach(o => h += `
+        <div class="card" style="border-left:4px solid ${o.status=='pending'?'var(--danger)':'var(--accent3)'}">
+            <div style="display:flex; justify-content:space-between">
+                <b>${o.id} [${o.team}]</b>
+                <span class="tag ${o.status}">${o.status}</span>
+            </div>
+            <div style="font-size:0.8rem; margin:5px 0;">${o.items.map(i=>i.qty+'x '+i.id).join(', ')}</div>
+        </div>`);
+    document.getElementById('admin-content').innerHTML = h;
+}
+
+async function saveInv(id) {
+    const stock = document.getElementById('s-'+id).value;
+    const cost = document.getElementById('c-'+id).value;
+    await fetch('/api/inventory', { 
+        method:'POST', 
+        headers:{'Content-Type':'application/json'}, 
+        body:JSON.stringify({id, stock, cost})
+    });
+    sync();
+}
+
+function renderVol() {
+    const pend = orders.filter(o => o.status == 'pending');
+    const done = orders.filter(o => o.status == 'fulfilled').reverse();
+    
+    let h = `<div class="section-title">WAITING FOR DELIVERY</div>` + pend.map(o => `
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <b style="font-size:1.2rem; color:var(--accent)">${o.team}</b>
+                <span style="font-family:Orbitron; font-size:0.8rem;">${o.id}</span>
+            </div>
+            <div style="background:#000; padding:10px; border-radius:5px; margin-bottom:10px;">
+                ${o.items.map(i => `<div style="color:var(--gold)">• ${i.qty}x ${i.id}</div>`).join('')}
+            </div>
+            <button onclick="fulfill(${o.db_id})" class="btn" style="width:100%;">MARK AS DELIVERED</button>
+        </div>`).join('') || '<div class="card" style="text-align:center; color:#444">No pending orders.</div>';
+    
+    h += `<div class="section-title">COMPLETED DELIVERIES</div>` + done.map(o => `
+        <div class="card" style="opacity:0.6; border-left:4px solid var(--accent3)">
+            <b>${o.team}</b> - <span style="color:var(--accent3)">Delivered</span>
+            <div style="font-size:0.7rem; color:#555;">${o.id} | ${o.time}</div>
+        </div>`).join('');
+        
+    document.getElementById('vol-content').innerHTML = h;
+}
+
+async function fulfill(id) { 
+    await fetch('/api/status', {
+        method:'POST', 
+        headers:{'Content-Type':'application/json'}, 
+        body:JSON.stringify({id})
+    }); 
+    sync(); 
+}
+
+// Sync loop: every 4 seconds
+setInterval(sync, 4000);
+sync();
+</script>
+</body>
+</html>
